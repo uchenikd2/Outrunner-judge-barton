@@ -12,7 +12,7 @@
 ---------------
 -- НАСТРОЙКИ
 -- Версия
-local ver = '3.4f'
+local ver = '3.5'
 
 -- режим карты (1 - для игры одним героем; 2 - для классической игры) parameters[1]
 
@@ -24,8 +24,8 @@ local smode = 2
 -- коэффициент разброса силы нейтралов по умолчанию [страндарт = 1.05]
 local kr = 1.05
 
--- коэффициент сложности (0.6-0.8 легко; 0.8-1 средне; >1 сложно) [страндарт = 0.92] parameters[3]
-local kef = 0.92
+-- коэффициент сложности (0.6-0.8 легко; 0.8-1.2 средне; >1.2 сложно) [страндарт = 1] parameters[3]
+local kef = 1
 
 -- банка на жезлы случайно
 local banka = math.random(1,4) -- не использую !!!
@@ -63,17 +63,11 @@ local t3var = {0,1}
 -- переменная субрасы ГО по банке на перк
 local sldr = ''
 
--- переменная расы ГО по банке на перк
---local rldr = ''
+-- таблицы для переноса остатка банок на перки для ГО
+local pbrest1 = {}
+local pbrest2 = {}
 
--- переменная для имени лидера
---local nldr = ''; -- не использую
-
-
--- таблицы для переноса остатков предметов после зон т1 т2 для ГО
-local tp0prest1 = {}
-local tp0prest2 = {}
-
+-- таблицы для переноса остатков пермо-банок после зон т1 т2 для ГО
 local p03rest1 = {}
 local p03rest2 = {}
 
@@ -88,19 +82,6 @@ local pw4rest2 = {}
 
 local pw6rest1 = {}
 local pw6rest2 = {}
-
-local flagResp1rest1 = {}
-local flagResp1rest2 = {}
-
-local artResp1rest1 = {}
-local artResp1rest2 = {}
-
-local relResp1rest1 = {}
-local relResp1rest2 = {}
-
-local bootResp1rest1 = {}
-local bootResp1rest2 = {}
-
 
 ------
 
@@ -368,14 +349,11 @@ function applyKotovasiaMines(mines, isStartZone)
 end
 ------
 
--- пермо для лавки т0 / т1 / города т1 - не использую!!!
-function gtp0p()
-	tp0p = {}
-	table.insert(tp0p, 'g001ig0530') -- Зелье посмертного зова (талики)
-	table.insert(tp0p, rnd(rnd('g001ig0026','g001ig0130'),'g000ig0010')) -- Аура регенерации | Эликсир регенерации / Эликсир внимательности 10точн 500
-	table.insert(tp0p, 'g001ig0524') -- Зелье завоевателя (желы)
-	mix(tp0p)
-end
+-- 2x [пермо-банка перк для лавки т1]: Зелье постижения (релики) / Зелье оруженосца (знамя)
+--local tp2p0 = {'g001ig0527','g001ig0526'}
+
+-- 4x [пермо-банка перк для ГО]: "Честный труд" (сапоги) / Эликсир учености (арты) / Зелье слова (свитки) / Каталог магических сфер
+--local tp2p = {'g001ig0528','g001ig0525','g001ig0531','g001ig0529'}
 
 -- пермо для лавки т1 / города т1 / го т1
 function gtp0p2()
@@ -385,6 +363,24 @@ function gtp0p2()
 	tp0p[banka3[3]] = 'g001ig0524' -- Зелье завоевателя (желы)
 end
 
+-- [пермо-банка перк для лавки т1]: Зелье постижения (релики) / Зелье оруженосца (знамя)
+function gtp0p0f()
+	tp0p0 = {}
+	table.insert(tp0p0, 'g001ig0527') -- Зелье постижения (релики)
+	table.insert(tp0p0, 'g001ig0526') -- Зелье оруженосца (знамя)
+	mix(tp0p0)
+end
+
+-- пермо для лавка т2.1 / лавка т2.2 / го т2 / лавка т3 / го т3
+function gtp0p1f()
+	tp0p1 = {}
+	table.insert(tp0p1, tp0p0[1]) -- Зелье постижения (релики) / Зелье оруженосца (знамя)
+	table.insert(tp0p1, 'g001ig0528') -- "Честный труд" (сапоги)
+	table.insert(tp0p1, 'g001ig0525') -- Эликсир учености (арты)
+	table.insert(tp0p1, 'g001ig0531') -- Зелье слова (свитки)
+	table.insert(tp0p1, 'g001ig0529') -- Каталог магических сфер
+	mix(tp0p1)
+end
 
 -- свиток для лавок т1-т2
 function gts1p()
@@ -466,27 +462,25 @@ local exp1 = {'g001ig0516','g001ig0587','g000ig4005'}
 -- Предметы на опыт для лавки т3: Зелье воеводы (+10 отряду), Знамя тысячи битв (+11 отряду)
 local exp2 = {'g001ig0523','g001ig0588'}
 
--- 2x [пермо-банка перк для лавки т1]: Зелье постижения (релики) / Зелье оруженосца (знамя)
-local tp2p0 = {'g001ig0527','g001ig0526'}
-
--- 4x [пермо-банка перк для ГО]: "Честный труд" (сапоги) / Эликсир учености (арты) / Зелье слова (свитки) / Каталог магических сфер
-local tp2p = {'g001ig0528','g001ig0525','g001ig0531','g001ig0529'}
-
 -- Лидеры для ГО-14 (до 500)
--- Голем з 450, Йорм вд.вд 508, Привратник ор.вз 400, Ларней вд 436, Сущность бури вз 475, Сущность пламени ог 475, Цитриновая гаргулья ог/раз 430, Некситль ор/ог 342, Вердант з 550
-local goldr14 = {'g000uu7509','g000uu7554','g000uu7504','g000uu7551','g000uu8162','g000uu8165','g000uu7574','g000uu7552','g000uu7519'}
+-- Голем з 450, Йорм вд.вд 508, Ларней вд 436, Сущность бури вз 475, Сущность пламени ог 475, Цитриновая гаргулья ог/раз 430, Некситль ор/ог 342, Вердант з 550
+local goldr14 = {'g000uu7509','g000uu7554','g000uu7551','g000uu8162','g000uu8165','g000uu7574','g000uu7552','g000uu7519'}
 
 -- Лидеры для ГО-24 (500-900)
 -- Болотный страж з 775, Вирм с 500, Гибельный рой ж 450, Багряный ангел ж/там 900, Демон Бездны ор/з 900, Зеленый дракон ог 650, Мститель ог 550, Стихийный голем 750, Наместник Вотана вз 500
 local goldr24 = {'g000uu7593','g000uu5380','g000uu8210','g000uu8195','g000uu5370','g000uu5123','g000uu7507','g000uu8167','g000uu5358'}
 
 -- Лидеры для ГО-34 (990-1400)
--- Гримтурс вд 990, Желтый дракон з 1440, Костяной голем з 1195, Красный дракон о 1350, Синий дракон вд 1210, Тиамат о/р 900, Белый дракон в 1160, Призрачный дракон рр 1285, Лиргид рс 985
-local goldr34 = {'g000uu7500','g000uu8198','g000uu7520','g000uu5119','g000uu5121','g000uu5368','g000uu5120','g000uu8217','g000uu7555'}
+-- Гримтурс вд 990, Желтый дракон з 1440, Костяной голем з 1195, Красный дракон о 1350, Синий дракон вд 1210, Тиамат о/р 900, Белый дракон в 1160, Лиргид рс 985
+local goldr34 = {'g000uu7500','g000uu8198','g000uu7520','g000uu5119','g000uu5121','g000uu5368','g000uu5120','g000uu7555'}
 
 -- Лидеры для ГО-3t
 -- Бомбарда жо 1250, Ангел Перерожденный жж 1350, Болотный дракон жвд 1775, Исчадие жж 1500, Королева эльфов ж/ор 1500, Кровавый дракон ж 1550, Серный змей жо 1900, Черный дракон ж/ж 1620
 local goldr3t = {'g000uu8149','g000uu7503','g000uu8268','g000uu8104','g000uu6018','g000uu8269','g000uu8270','g000uu5122'}
+
+-- Лидеры для города т4
+-- Голем з 450, Йорм вд.вд 508, Привратник ор.вз 400, Ларней вд 436, Сущность бури вз 475, Сущность пламени ог 475, Цитриновая гаргулья ог/раз 430, Вердант з 550, Болотный страж з 775, Вирм с 500, Гибельный рой ж 450, Зеленый дракон ог 650, Мститель ог 550, Стихийный голем 750, Наместник Вотана вз 500
+local goldrt4 = {'g000uu7509','g000uu7554','g000uu7504','g000uu7551','g000uu8162','g000uu8165','g000uu7574','g000uu7519','g000uu7593','g000uu5380','g000uu8210','g000uu5123','g000uu7507','g000uu8167','g000uu5358'}
 
 -- Лидеры для ГО-t4 фракционные для ldhero(race)
 local goldrt4hm = {'g000uu0019','g000uu0020','g000uu8248'}
@@ -546,18 +540,21 @@ local orbZoneD34 = {'g000ig9028','g001ig0466','g001ig0489'}
 local artRespZ0 = {'g000ig3001','g000ig2001','g001ig0611','g001ig0100'}
 
 -- релики400: Фолиант секретов смерти, Книга Огня, Книга воздуха, Книга тайного знания, Книга воды, Книга божественных даров, Книга колдовства, Книга наследия, Книга странника, Кожаные эльфийские доспехи, Куртка капитана, Череп Хана
-local relRespZ0 = {'g000ig3020','g000ig4004','g000ig4001','g000ig4006','g000ig4002','g001ig0493','g001ig0497','g001ig0495','g001ig0494','g001ig0428','g001ig0426','g001ig0101'}
+local relRespZ0 = {'g000ig4008','g000ig4004','g000ig4001','g000ig4006','g000ig4002','g001ig0493','g001ig0497','g001ig0495','g001ig0494','g001ig0428','g001ig0426','g001ig0101'}
 
 -- сапоги300: Литейные сапоги (огонь) / Сапоги ветров (воздух) / Гномьи сапоги (вода) / Сапоги каменщика (земли)
 local bootRespZ0 = {'g001ig0105','g001ig0107','g001ig0108','g001ig0106'}
 
+--пермо т0 (типа знамёна т0 для функции)
+--5x пермо400-5%: Эликсир задиры +5ини, Эликсир совершенствования +5урон, Эликсир хладнокровия +5точности, Зелье стойкости +5брони, Зелье рвения +5ини_точн
+local flagRespZ0 = {'g001ig0309','g001ig0313','g001ig0311','g001ig0307','g001ig0083'}
 
 -- Для лавки т1
 --арты301-500: 
 local artRespZ = {'g001ig0048','g001ig0609','g002ig0001','g001ig0418','g000ig2002','g001ig0182'}
 
 --релики500: Борода Имира, Книга земли, Медицинский трактат, Обод мертвых, Перчатки дуэлянта, Череп Танатоса, Книга постижения 600
-local relRespZ = {'g001ig0421','g000ig4003','g000ig4007','g000ig3008','g001ig0099','g000ig4008','g001ig0605'}
+local relRespZ = {'g001ig0421','g000ig4003','g000ig4007','g000ig3008','g001ig0099','g000ig3020','g001ig0605'}
 
 --сапоги300: сапоги укрепл 300 / лёгкие 300 / Ботинки исследователя 500
 local bootRespZ = {'g001ig0113','g001ig0110','g002ig0022'}
@@ -594,6 +591,76 @@ local flagZone34 = {'g001ig0362','g001ig0364','g001ig0357','g000ig1002','g001ig0
 
 --сапоги1000: Сапоги путешественника750 / Сапоги родных земель1000
 local bootZone34 = {'g000ig8004','g001ig0606'}
+
+--new: Независимые счётчики предметов и цикл типов наград для каждого игрока.
+local tierItemLists = {
+    t0 = { art = artRespZ0, rel = relRespZ0, boot = bootRespZ0, flag = flagRespZ0 },
+    t1 = { art = artRespZ, rel = relRespZ, boot = bootRespZ, flag = flagRespZ },
+    t2 = { art = artResp1, rel = relResp1, boot = bootResp1, flag = flagResp1 },
+    t3 = { art = artZone34, rel = relZone34, boot = bootZone34, flag = flagZone34 },
+}
+
+--new
+local tierItemCursors = {}
+local ruinLootOrder = {}
+local ruinLootPosition = 1
+local ruinTierUsed = {}
+local ruinTierCounts = {}
+local ruinTierLeftovers = {}
+
+--new
+local function resetTierItemState()
+    tierItemCursors = {}
+    ruinLootOrder = { 'art', 'rel', 'boot', 'flag' }
+    mix(ruinLootOrder)
+    ruinLootPosition = 1
+    ruinTierUsed = {}
+    ruinTierCounts = {}
+    ruinTierLeftovers = {}
+end
+
+--new
+local function takeTierItem(tier, itemType)
+    local list = tierItemLists[tier] and tierItemLists[tier][itemType]
+    if not list or #list == 0 then return nil end
+    local key = tier .. '_' .. itemType
+    local cursor = tierItemCursors[key] or 1
+    if cursor > #list then
+        mix(list)
+        cursor = 1
+    end
+    local item = list[cursor]
+    tierItemCursors[key] = cursor + 1
+    return item
+end
+
+--new
+local function nextRuinItem(tier, ruinsInTier)
+    local itemType = ruinLootOrder[((ruinLootPosition - 1) % #ruinLootOrder) + 1]
+    ruinLootPosition = ruinLootPosition + 1
+    ruinTierUsed[tier] = ruinTierUsed[tier] or {}
+    ruinTierUsed[tier][itemType] = true
+    ruinTierCounts[tier] = (ruinTierCounts[tier] or 0) + 1
+    if ruinTierCounts[tier] == ruinsInTier then
+        ruinTierLeftovers[tier] = {}
+        for _, candidateType in ipairs(ruinLootOrder) do
+            if not ruinTierUsed[tier][candidateType] then
+                table.insert(ruinTierLeftovers[tier], candidateType)
+            end
+        end
+    end
+    return takeTierItem(tier, itemType)
+end
+
+--new
+local function takeRuinLeftoverItem(tier, leftoverNumber)
+    local leftovers = ruinTierLeftovers[tier] or {}
+    local itemType = leftovers[leftoverNumber]
+    if not itemType then
+        itemType = ruinLootOrder[((ruinLootPosition + leftoverNumber - 2) % #ruinLootOrder) + 1]
+    end
+    return takeTierItem(tier, itemType)
+end
 
 -- Для лавки т4 (центр)
 --арты1400-1900: минус: -Боевая коса -Кольцо веков -Кольцо Колдуньи -Кольцо плута
@@ -636,21 +703,19 @@ return {
 				
 				{ id = rnd('g001ig0125','g001ig0036','g001ig0036'), min = 1, max = 1 }, -- вард разума/вард смерти/вард смерти
 
-				-- банка на талики / реген / точность
-				-- { id = rndy(tp0p), min = 1, max = 1 },
 				-- пермо200+
 				{ id = p03[1], min = 1, max = 1 },
 
 				--арты
-				{ id = artRespZ0[1], min = 1, max = 1 },
-				{ id = artRespZ0[2], min = 1, max = 1 },
+				{ id = takeTierItem("t0", "art"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t0", "art"), min = 1, max = 1 }, --new
 
 				--релики
-				{ id = relRespZ0[1], min = 1, max = 1 },
-				{ id = relRespZ0[2], min = 1, max = 1 },
+				{ id = takeTierItem("t0", "rel"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t0", "rel"), min = 1, max = 1 }, --new
 
 				--сапоги
-				{ id = bootRespZ0[1], min = 1, max = 1 }, -- 
+				{ id = takeTierItem("t0", "boot"), min = 1, max = 1 }, --new  
 
 				--сферы 100
 				{ id = torb11[3], min = 1, max = 1 }, -- Сфера 100 в цель
@@ -708,7 +773,7 @@ return {
 				{ id = e2(), min = 1, max = 1 }, --эл200
 				
 				-- банка на перк
-				{ id = rndy(tp2p0), min = 1, max = 1 },
+				{ id = tp0p0[2], min = 1, max = 1 },
 
 				-- пермо400+ / пермо-вард-эффект-дот
 				{ id = rnd(p04[1],pw4[1]), min = 1, max = 1 },
@@ -717,15 +782,15 @@ return {
 				{ id = tp0p[1], min = 1, max = 1 },
 
 				--арты
-				{ id = artRespZ[1], min = 1, max = 1 },
-				{ id = artRespZ[2], min = 1, max = 1 },
+				{ id = takeTierItem("t1", "art"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t1", "art"), min = 1, max = 1 }, --new
 
 				--релики
-				{ id = relRespZ[1], min = 1, max = 1 },
-				{ id = relRespZ[2], min = 1, max = 1 },
+				{ id = takeTierItem("t1", "rel"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t1", "rel"), min = 1, max = 1 }, --new
 
 				--сапоги
-				{ id = bootRespZ[1], min = 1, max = 1 },
+				{ id = takeTierItem("t1", "boot"), min = 1, max = 1 }, --new
 
 				--посох
 				{ id = rnd('g001ig0394','g000ig6012','g001ig0395','g001ig0399'), min = 1, max = 1 }, -- Посох северных стражей+10брони / Посох скорости+10ини / Посох наместника Махаля+10брони / Посох раздора-10ини
@@ -734,8 +799,11 @@ return {
 				{ id = rndy(ttal2), min = 1, max = 1}, -- талик т2
 
 				--знамёна
-				{ id = flagRespZ[1], min = 1, max = 1 },
-				{ id = flagRespZ[2], min = 1, max = 1 },
+				{ id = takeTierItem("t1", "flag"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t1", "flag"), min = 1, max = 1 }, --new
+		
+				-- Предмет оставшийся тип от руин т1
+    			{ id = takeRuinLeftoverItem("t1", 2), min = 1, max = 1 }, --new
 
 				--сферы200
 				{ id = orb200RespZ[2], min = 1, max = 1 },
@@ -795,6 +863,9 @@ return {
 				{ id = e2(), min = 1, max = 1 }, --эл200
 				{ id = e4(), min = 1, max = 1 }, --эл400
 					
+				-- банка на перк
+				{ id = tp0p1[1], min = 1, max = 1 },
+
 				-- пермо400-5% / пермо600-вард-стихия+ау.метк.
 				{ id = rnd(p05[1],pw6[1]), min = 1, max = 1 },	
 				-- пермо-вард-эффект-дот
@@ -804,22 +875,22 @@ return {
 				{ id = expt2go(0), min = 1, max = 1 },
 							
 				--арты
-				{ id = artResp1[1], min = 1, max = 1 },
-				{ id = artResp1[2], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "art"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t2", "art"), min = 1, max = 1 }, --new
 
 				--релики
-				{ id = relResp1[1], min = 1, max = 1 },
-				{ id = relResp1[2], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "rel"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t2", "rel"), min = 1, max = 1 }, --new
 
 				--сапоги
-				{ id = bootResp1[1], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "boot"), min = 1, max = 1 }, --new
 
 				--знамёна
-				{ id = flagResp1[1], min = 1, max = 1 },
-				{ id = flagResp1[2], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "flag"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t2", "flag"), min = 1, max = 1 }, --new
 
-				--доп. арт/арт/релик/знамя/знамя
-				{ id = rnd(artResp1[3],artResp1[3],relResp1[3],flagResp1[3],flagResp1[3]), min = 1, max = 1 },
+				-- Предмет оставшийся тип от руин т2
+				{ id = takeRuinLeftoverItem("t2", 2), min = 1, max = 1 }, --new
 
 				--сферы
 				{ id = orb400RespZ[2], min = 1, max = 1 },
@@ -875,6 +946,9 @@ return {
 				{ id = e2(), min = 1, max = 1 }, --эл200
 				{ id = e4(), min = 1, max = 1 }, --эл400
 					
+				-- банка на перк
+				{ id = tp0p1[2], min = 1, max = 1 },
+
 				-- пермо400-5% / пермо600-вард-стихия+ау.метк.
 				{ id = rnd(p05[2],pw6[2]), min = 1, max = 1 },
 				-- пермо-вард-эффект-дот
@@ -884,22 +958,19 @@ return {
 				{ id = expt2go(1), min = 1, max = 1 },
 
 				--арты
-				{ id = artResp1[4], min = 1, max = 1 },
-				{ id = artResp1[5], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "art"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t2", "art"), min = 1, max = 1 }, --new
 
 				--релики
-				{ id = relResp1[4], min = 1, max = 1 },
-				{ id = relResp1[5], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "rel"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t2", "rel"), min = 1, max = 1 }, --new
 
 				--знамёна
-				{ id = flagResp1[4], min = 1, max = 1 },
-				{ id = flagResp1[5], min = 1, max = 1 },
-
-				--доп. арт/релик/релик/знамя/знамя
-				{ id = rnd(artResp1[6],relResp1[6],relResp1[6],flagResp1[6],flagResp1[6]), min = 1, max = 1 },
+				{ id = takeTierItem("t2", "flag"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t2", "flag"), min = 1, max = 1 }, --new
 
 				--сапоги
-				{ id = bootResp1[2], min = 1, max = 1 },
+				{ id = takeTierItem("t2", "boot"), min = 1, max = 1 }, --new
 
 				--сферы
 				{ id = orb400RespZ[6], min = 1, max = 1 },
@@ -964,6 +1035,9 @@ return {
 				{ id = d15(), min = 1, max = 1}, -- случ. дотвард
 				{ id = d15(), min = 1, max = 1}, -- случ. дотвард
 				{ id = d15(), min = 1, max = 1}, -- случ. дотвард
+
+				-- банка на перк
+				{ id = tp0p1[3], min = 1, max = 1 },
 				
 				{ id = e2(), min = 1, max = 1 }, --эл200
 				{ id = e4(), min = 1, max = 1 }, -- 
@@ -976,21 +1050,22 @@ return {
 				{ id = expt3go(), min = 1, max = 1 },			
 
 				--арты
-				{ id = artZone34[1], min = 1, max = 1 },
-				{ id = artZone34[2], min = 1, max = 1 },
+				{ id = takeTierItem("t3", "art"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t3", "art"), min = 1, max = 1 }, --new
 
 				--релики
-				{ id = relZone34[1], min = 1, max = 1 },
-				{ id = relZone34[2], min = 1, max = 1 },
+				{ id = takeTierItem("t3", "rel"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t3", "rel"), min = 1, max = 1 }, --new
 
 				--знамёна
-				{ id = flagZone34[1], min = 1, max = 1 },
-				{ id = flagZone34[2], min = 1, max = 1 },
+				{ id = takeTierItem("t3", "flag"), min = 1, max = 1 }, --new
+				{ id = takeTierItem("t3", "flag"), min = 1, max = 1 }, --new
 
-				--доп. арт/релик/знамя/знамя
-				{ id = rnd(artZone34[3],relZone34[3],flagZone34[3],flagZone34[3]), min = 1, max = 1 },
 				-- т5 арт/релик/знамя
 				{ id = rnd(rndx(artZone5),rndx(relZone5),rndx(flagZone5)), min = 1, max = 1 },
+
+				-- Предмет оставшийся тип от руин т3
+				{ id = takeRuinLeftoverItem("t3", 1), min = 1, max = 1 }, --new
 
 				--сферы
 				{ id = orbZone34[1], min = 1, max = 1 },
@@ -999,7 +1074,7 @@ return {
 				{ id = orbZone34[4], min = 1, max = 1 },
 
 				--сапоги
-				{ id = bootZone34[1], min = 1, max = 1 },
+				{ id = takeTierItem("t3", "boot"), min = 1, max = 1 }, --new
 
 				--посох
 				{ id = rnd('g000ig6020', 'g001ig0380', 'g000ig6021', 'g001ig0391'), min = 1, max = 1 }, -- Посох Возни-15точ-10урона / Посох врат Бездны-белик / Посох Зов Леса-энт2 / Посох оракула+60хил
@@ -1109,7 +1184,7 @@ end
 	-- Заклы баш_т2 т12*6шт : Дикие саженцы / Исцеление / Ритуал исцеления / Заступничество / Отсрочка неизбежного / Соколиная зоркость
 	local tblmg2t2 = {'g000ss0107','g000ss0007','g000ss0029','g000ss0197','g000ss0124','g000ss0126'}
 
---Башня магии в зоне 2
+--Башня т2 магии в зоне 2
 function zoneMageResp()
 	mix(tblmg2t1)
 	mix(tblmg2t1b)
@@ -1166,7 +1241,7 @@ function zoneMageZone34()
 end
 
 
---Башня магии в центральной зоне
+--Башня т4 магии в центральной зоне
 function zoneMageTrainer()
 	return {
 		{
@@ -1201,7 +1276,7 @@ function zoneTownsResp0(playerRace)
 		gapMask = 15,
 		stack = {
 		subraceTypes = rsub(),
-			value = { min = gmm(250,300)*kef, max = gmm(263,315)*kef },
+		value = { min = vgmode1(250), max = vgmode1(250)*kr },
 			loot = {
 				items = {
 					{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -1221,13 +1296,8 @@ function zoneTownsResp0(playerRace)
 					--сферы200
 					{ id = orb200RespZ[7], min = 1, max = 1 },	
 
-					-- 300-375 Item.Weapon, Item.Armor, Item.TravelItem -- 3+2+7		
-					-- Амулет Кракена (Артефакт) / Рунный камень (Артефакт) / Цепи жертвенности (Артефакт) / Гномьи наручи (Артефакт) / Цеп Хана (Артефакт)			
-					-- Легкие сапоги / Литейные сапоги / Укрепленные сапоги | Гномьи сапоги / Сапоги ветров / Сапоги жизни / Сапоги каменщика
-					---{ id = rnd('g001ig0048','g000ig2001','g001ig0611','g000ig3001','g001ig0100','g001ig0110','g001ig0105','g001ig0113', rnd('g001ig0108','g001ig0107','g001ig0109','g001ig0106')), min = 1, max = 1 },
-					
-					-- Арты300 / Арты300 / Сапоги300
-					{id = rnd(artRespZ0[4],artRespZ0[4],bootRespZ0[2]), min = 1, max = 1},
+					-- Предмет оставшийся тип от руин т0
+					{ id = takeRuinLeftoverItem("t0", 1), min = 1, max = 1 }, --new
 					
 				}
 			}
@@ -1247,7 +1317,7 @@ function zoneTownsResp(playerRace)
 		gapMask = 15,
 		stack = {
 				subraceTypes = rsub(),
-			value = { min = gmm(400,450)*kef, max = gmm(420,470)*kef },
+			value = { min = vgmode2(400), max = vgmode2(400)*kr },
 			loot = {
 				items = {
 					{ id = 'g000ig0001', min = gmm(1,2), max = gmm(1,2) }, --рес
@@ -1263,8 +1333,8 @@ function zoneTownsResp(playerRace)
 					--сферы400-699
 					{ id = orb400RespZ[10], min = 1, max = 1 },					
 
-					-- релики500 / релики500 / релики500 / арты400-500 / арты400-500 / сапоги300
-					{ id = rnd(relRespZ[4],relRespZ[4],relRespZ[4],artRespZ[4],artRespZ[4],bootRespZ[3]), min = 1, max = 1 }, 
+					-- Предмет оставшийся тип от руин т1
+					{ id = takeRuinLeftoverItem("t1", 1), min = 1, max = 1 }, --new
 					
 				}
 			}
@@ -1285,7 +1355,7 @@ function zoneTownsZone34(playerRace)
 		gapMask = 15,
 		stack = {
 			subraceTypes = NoUndead(),
-			value = { min = gmm(780,850)*kef, max = gmm(820,890)*kef },
+			value = { min = vgmode3(775), max = vgmode3(775)*kr },
 			loot = {
 				items = {
 					{ id = 'g000ig0001', min = gmm(1,2), max = gmm(1,2) }, --рес
@@ -1301,8 +1371,8 @@ function zoneTownsZone34(playerRace)
 					--сферы700-799
 					{ id = orbZone34[5], min = 1, max = 1 },
 					
-					-- арты700-1000 / арты700-1000 / релики600-800 / знамёна501-799
-					{id = rnd(artResp1[9],artResp1[9],relResp1[8],flagResp1[8]), min = 1, max = 1},
+					-- Предмет оставшийся тип от руин т2
+					{ id = takeRuinLeftoverItem("t2", 1), min = 1, max = 1 }, --new
 				
 				}
 
@@ -1320,8 +1390,8 @@ function zoneTownsZone5()
 		gapMask = 15,
 		stack = {
 			subraceTypes = {Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf, Subrace.Neutral, Subrace.NeutralHuman, Subrace.NeutralElf, Subrace.NeutralGreenSkin, Subrace.NeutralDragon, Subrace.NeutralMarsh, Subrace.NeutralWater, Subrace.NeutralBarbarian, Subrace.NeutralWolf}, -- Subrace.Undead, убрал
-			leaderIds = rnd(goldr24,goldr34),
-			value = { min = 1705*kef, max = 1790*kef }, -- было 1550*10%
+			leaderIds = goldrt4,
+			value = { min = 1300*kef, max = 1300*kef*kr },
 			loot = {
 				items = {
 					{ id = 'g000ig0001', min = 2, max = 2 },
@@ -1329,8 +1399,8 @@ function zoneTownsZone5()
 					{ id = 'g000ig0018', min = 1, max = 1 }, -- хил200
 					{ id = gmm('g000ig7004','g000ig7005'), min = 1, max = 1 }, -- золотое кольцо200||рубин250
 					
-					--знамёна801-999
-					{ id = rndx(flagZone34), min = 1, max = 1 },
+					-- т3: арт, арт, релик, знамя, знамя, сапоги
+					{ id = rnd(rndx(artZone34),rndx(artZone34),rndx(relZone34),rndx(flagZone34),rndx(flagZone34),rndx(bootZone34)), min = 1, max = 1 },
 					
 					{ id = e4(), min = 1, max = 1 }, --эл400
 					{ id = b30(), min = 1, max = 1 }, --банка30
@@ -1353,42 +1423,46 @@ end
 -- Руины т0
 
 function zoneRuinRespZ0()
-local valueRuinRespZ0 = { min = 170*kef, max = 180*kef }
+local valueRuinRespZ0 = { min = 140*kef, max = 140*kef*kr }
+local goldRuinRespZ0 = { min = kotovasiaGold(gmm(200,300)), max = kotovasiaGold(gmm(220,330))}
 return {
 	{
-		gold = { min = kotovasiaGold(gmm(200,300)), max = kotovasiaGold(gmm(220,350))},
+		gold = goldRuinRespZ0,
 		loot = {
 			items = {
-				{id = relRespZ0[3], min = 1, max = 1},
+				{ id = nextRuinItem("t0", 3), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = valueRuinRespZ0
+			value = valueRuinRespZ0,
+			maxSlots = 5
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(220,350)), max = kotovasiaGold(gmm(240,385))},
+		gold = goldRuinRespZ0,
 		loot = {
 			items = {
-				{id = artRespZ0[3], min = 1, max = 1},
+				{ id = nextRuinItem("t0", 3), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = valueRuinRespZ0
+			value = valueRuinRespZ0,
+			maxSlots = 5
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(200,300)), max = kotovasiaGold(gmm(220,350))},
+		gold = goldRuinRespZ0,
 		loot = {
 			items = {
-				{id = p05[3], min = 1, max = 1},
+				{ id = nextRuinItem("t0", 3), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = valueRuinRespZ0
+			value = valueRuinRespZ0,
+			maxSlots = 5
 		}
 	},
 }
@@ -1397,29 +1471,33 @@ end
 -- Руины т1
 
 function zoneRuinRespZ()
+local valueRuinRespZ1 = { min = vgmode1(240), max = vgmode1(240)*kr }
+local goldRuinRespZ1 = { min = kotovasiaGold(gmm(250,350)), max = kotovasiaGold(gmm(275,385))}
 return {
 	{
-		gold = { min = kotovasiaGold(gmm(250,400)), max = kotovasiaGold(gmm(275,450))},
+		gold = goldRuinRespZ1,
 		loot = {
 			items = {
-				{id = rnd(artRespZ[3],relRespZ[3]), min = 1, max = 1},
+				{ id = nextRuinItem("t1", 2), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = { min = gmm(240,260)*kef, max = gmm(250,274)*kef }
+			value = valueRuinRespZ1,
+			maxSlots = 5
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(250,400)), max = kotovasiaGold(gmm(275,450))},
+		gold = goldRuinRespZ1,
 		loot = {
 			items = {
-				{id = rnd(flagRespZ[3],flagRespZ[3],flagRespZ[3],bootRespZ[2]), min = 1, max = 1},
+				{ id = nextRuinItem("t1", 2), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = { min = gmm(240,260)*kef, max = gmm(250,274)*kef }
+			value = valueRuinRespZ1,
+			maxSlots = 5
 		}
 	},
 }
@@ -1429,31 +1507,31 @@ end
 -- Руины т2
 
 function zoneRuinResp()
+local valueRuinRespZ2 = { min = vgmode2(400), max = vgmode2(400)*kr }
+local goldRuinRespZ2 = { min = kotovasiaGold(gmm(300,400)), max = kotovasiaGold(gmm(330,440))}
 return {
 	{
-		gold = { min = kotovasiaGold(gmm(300,500)), max = kotovasiaGold(gmm(330,550))},
+		gold = goldRuinRespZ2,
 		loot = {
 			items = {
-				--рел/рел/знамя/арт
-				{id = rnd(relResp1[7],relResp1[7],flagResp1[7],artResp1[7]), min = 1, max = 1},
+				{ id = nextRuinItem("t2", 2), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = { min = gmm(420,450)*kef, max = gmm(440,473)*kef }
+			value = valueRuinRespZ2
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(300,500)), max = kotovasiaGold(gmm(330,550))},
+		gold = goldRuinRespZ2,
 		loot = {
 			items = {
-				--арт/арт/арт/сапоги
-				{id = rnd(artResp1[8],artResp1[8],artResp1[8],bootResp1[3]), min = 1, max = 1},
+				{ id = nextRuinItem("t2", 2), min = 1, max = 1 }, --new
 			},
 		},
 		guard = {
 			subraceTypes = rsub(),
-			value = { min = gmm(420,450)*kef, max = gmm(440,473)*kef }
+			value = valueRuinRespZ2
 		}
 	}
 }
@@ -1462,39 +1540,33 @@ end
 -- Руины т3
 
 function zoneRuinZone34()
+local valueRuinRespZ3 = { min = vgmode3(775), max = vgmode3(775)*kr }
+local goldRuinRespZ3 = { min = kotovasiaGold(gmm(350,450)), max = kotovasiaGold(gmm(385,495))}
 return {
 	{
-		gold = { min = kotovasiaGold(gmm(350,550)), max = kotovasiaGold(gmm(385,600))},
+		gold = goldRuinRespZ3,
 		loot = {
 			items = {
-				-- Длани ангела (Реликвия) / Кафтан первооткрывателя (Реликвия) / Роба убийцы (Реликвия) / Тисовый лук (Реликвия) / Шкатулка предсказаний (Реликвия) / Шлем воителя (Реликвия) /
-				-- / Проклятый пепел (Артефакт) / Топор палача (Артефакт) / Клинок Возвышенного (Артефакт) / Кольцо небесной воли (Артефакт) / Перстень песков (Артефакт) / Осадный щит (Артефакт)
-				-- Чаша жатвы (Артефакт) / Череп шамана (Артефакт) / Щит отражения (Артефакт) / Эльфийская брошь (Артефакт)
-				-- {id = rnd('g001ig0424','g001ig0425','g001ig0430','g001ig0539','g001ig0156','g001ig0419','g001ig0197','g001ig0657','g001ig0124','g001ig0612','g001ig0040','g001ig0603','g001ig0041','g001ig0591','g001ig0071','g002ig0019'), min = 1, max = 1},
-				
-				--арты1000-1450 / арты1000-1450 / арты1000-1450 / сапоги1000
-				{id = rnd(artZone34[4],artZone34[4],artZone34[4],bootZone34[2]), min = 1, max = 1},
+				{ id = nextRuinItem("t3", 2), min = 1, max = 1 }, --new
 			},
 
 		},
 		guard = {
 			subraceTypes = NoUndead(),
-			value = { min = gmm(840,900)*kef, max = gmm(880,945)*kef }
+			value = valueRuinRespZ3
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(385,600)), max = kotovasiaGold(gmm(420,660))},
+		gold = goldRuinRespZ3,
 		loot = {
 			items = {
-			
-				--знамёна700-1300 / знамёна700-1300 / знамёна700-1300 / релики900-1500
-				{id = rnd(flagZone34[4],flagZone34[4],flagZone34[4],relZone34[4]), min = 1, max = 1},
+				{ id = nextRuinItem("t3", 2), min = 1, max = 1 }, --new
 			},
 
 		},
 		guard = {
 			subraceTypes = NoUndead(),
-			value = { min = gmm(840,900)*kef, max = gmm(880,945)*kef }
+			value = valueRuinRespZ3
 		}
 	},
 
@@ -1504,10 +1576,11 @@ end
 -- Руины т4
 
 function zoneRuinZone5()
-local valueRuinZone5 = { min = 1500*kef, max = 1600*kef } -- { min = 1680*kef, max = 1760*kef }
+local valueRuinZone5 = { min = 1150*kef, max = 1150*kef*kr }
+local goldRuinRespZ5 = { min = kotovasiaGold(gmm(400,500)), max = kotovasiaGold(gmm(440,550))}
 return {
 	{
-		gold = { min = kotovasiaGold(gmm(420,650)), max = kotovasiaGold(gmm(460,710))},
+		gold = goldRuinRespZ5,
 		loot = {
 			items = {
 				-- арт
@@ -1520,7 +1593,7 @@ return {
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(420,650)), max = kotovasiaGold(gmm(460,710))},
+		gold = goldRuinRespZ5,
 		loot = {
 			items = {
 				-- релик / релик / релик / сапоги1100-1300 
@@ -1534,7 +1607,7 @@ return {
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(420,650)), max = kotovasiaGold(gmm(460,710))},
+		gold = goldRuinRespZ5,
 		loot = {
 			items = {
 				-- пермобанка15
@@ -1547,7 +1620,7 @@ return {
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(420,650)), max = kotovasiaGold(gmm(460,710))},
+		gold = goldRuinRespZ5,
 		loot = {
 			items = {
 				-- знамёна1200+
@@ -1565,12 +1638,13 @@ end
 -- Руины тренера
 
 function zoneRuinTrainersCross()
-local valueRuinZoneTrainers = { min = 1900*kef, max = 2000*kef }
-local valueRuinZoneTrainers2 = { min = 1500*kef, max = 1600*kef }
+local valueRuinZoneTrainers = { min = 1700*kef, max = 1700*kef*kr }
+local valueRuinZoneTrainers2 = { min = 1400*kef, max = 1400*kef*kr }
+local goldRuinZoneTrainers2 = { min = kotovasiaGold(gmm(500,600)), max = kotovasiaGold(gmm(550,660))}
 return {
 
 	{
-		gold = { min = kotovasiaGold(gmm(500,800)), max = kotovasiaGold(gmm(550,880))},
+		gold = goldRuinZoneTrainers2,
 		loot = {
 			items = {
 				{id = ruinTrainers(), min = 1, max = 1},
@@ -1582,7 +1656,7 @@ return {
 		}
 	},
 	{
-		gold = { min = kotovasiaGold(gmm(500,800)), max = kotovasiaGold(gmm(550,880))},
+		gold = goldRuinZoneTrainers2,
 		loot = {
 			items = {
 				{id = ruinTrainers2(), min = 1, max = 1},
@@ -2881,18 +2955,12 @@ function rndx(tabl)
 	return y
 end
 
--- перебор всей таблицы для юнитов ГО в зависимости от банки на перк (когда записей хватает)
-function rndynldr(tabl)
-	local x = math.random(1, #tabl)
-	local y = tabl[x]
-	table.remove(tabl, x)
+-- Раса ГО в зависимости от банки на перк (когда записей хватает)
+function rndynldr(xn)
+	local y = xn
 	if y == 'g001ig0528' or y == 'g001ig0526' or y == 'g001ig0525' then
-		--nldr = 'Хранитель искусств'
-		--rldr = {Subrace.Human,Subrace.Dwarf,Subrace.NeutralHuman}
 		sldr = 'hobo3'
 	elseif y == 'g001ig0527' or y == 'g001ig0531' or y == 'g001ig0529' then
-		--nldr = 'Хранитель тайн'
-		--rldr = {Subrace.Heretic,Subrace.Elf,Subrace.NeutralElf,Subrace.NeutralGreenSkin,Subrace.NeutralMarsh,Subrace.NeutralBarbarian,Subrace.NeutralWolf,Subrace.NeutralWater}
 		sldr = 'hobo4'
 	end
 	return y
@@ -3392,7 +3460,7 @@ local x1 = 0
 local ZoneTt = {
 	count = 1,
 	subraceTypes = { getPlayerSubRace(playerRace), Subrace.Neutral, Subrace.NeutralHuman, Subrace.NeutralGreenSkin, Subrace.NeutralDragon, Subrace.NeutralMarsh, Subrace.NeutralBarbarian, Subrace.NeutralWolf }, 
-	value = { min = 1900*kef, max = 2000*kef },
+	value = { min = 1550*kef, max = 1550*kef*kr },
 	leaderIds = ldhero(playerRace),
 	leaderModifiers = {
 		'g000um9031','g000um9031', -- лидерство +2=6
@@ -3538,13 +3606,13 @@ end
 ---------------------
 
 function zoneStacksRespZ00a0(playerRaceX)
-return {  -- 150
+return {  
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = {Subrace.NeutralGreenSkin, Subrace.NeutralWolf, Subrace.NeutralMarsh},
-	value = { min = 150*kef, max = 150*kef*kr },
+	value = { min = 135*kef, max = 135*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0005', min = 1, max = 1 }, -- хил50
@@ -3554,13 +3622,13 @@ return {  -- 150
 }
 end
 function zoneStacksRespZ00a1(playerRaceX)
-return {  -- 155
+return {  
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = {Subrace.NeutralGreenSkin, Subrace.NeutralWolf, Subrace.NeutralMarsh},
-	value = { min = 155*kef, max = 155*kef*kr },
+	value = { min = 140*kef, max = 140*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0180', min = 1, max = 1 }, -- хил25
@@ -3570,13 +3638,13 @@ return {  -- 155
 }
 end
 function zoneStacksRespZ00a(playerRaceX)
-return {  -- 160
+return {  
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 160*kef, max = 160*kef*kr },
+	value = { min = 145*kef, max = 145*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0180', min = 1, max = 1 }, -- хил25
@@ -3586,13 +3654,13 @@ return {  -- 160
 }
 end
 function zoneStacksRespZ00b(playerRaceX)
-return {  -- 165
+return {  
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 165*kef, max = 165*kef*kr },
+	value = { min = 150*kef, max = 150*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0180', min = 1, max = 1 }, -- хил25
@@ -3602,65 +3670,65 @@ return {  -- 165
 }
 end
 function zoneStacksRespZ00c(playerRaceX)
-return {  -- 170
+return { 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 170*kef, max = 170*kef*kr },
+	value = { min = 155*kef, max = 155*kef*kr },
 	loot = {
 		items = {
+			{ id = 'g000ig0005', min = 1, max = 1 }, -- хил50
 			{ id = torb11[2], min = 1, max = 1 }, -- Сфера 100 в цель
-			{ id = rnd(rmss(),'g000ig7001',d15()), min = 1, max = 1 }, -- случ.мал.шар манны / кольцо50 / дотвард
 		}
 	}
 }
 end
 
 function zoneStacksRespZ001a(playerRaceX)
-return { -- 175
+return { 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 175*kef, max = 175*kef*kr },
+	value = { min = 160*kef, max = 160*kef*kr },
 	loot = {
 		items = {
-			{ id = 'g000ig0005', min = 1, max = 1 }, -- хил50
 			{ id = torb12[2], min = 1, max = 1 }, -- Сфера 100 аое
+			{ id = rnd(rmss(),'g000ig7001',d15()), min = 1, max = 1 }, -- случ.мал.шар манны / кольцо50 / дотвард
 		}
 	}
 }
 end
 function zoneStacksRespZ001b(playerRaceX)
-return { -- 180
+return { 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 180*kef, max = 180*kef*kr },
+	value = { min = 165*kef, max = 165*kef*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 140, max = 140 },
 		itemValue = { min = 100, max = 100 },
 		items = {
-			{ id = 'g001ig0180', min = 1, max = 1 }, -- хил25
+			{ id = 'g000ig0005', min = 1, max = 1 }, -- хил50
 		}
 	}
 }
 end
 
 function zoneStacksRespZ002a(playerRaceX)
-return { -- 185
+return { 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 185*kef, max = 185*kef*kr },
+	value = { min = 170*kef, max = 170*kef*kr },
 	loot = {
 		items = {
 			{ id = rndy(ttal1), min = 1, max = 1}, -- талик т1
@@ -3670,13 +3738,13 @@ return { -- 185
 }
 end
 function zoneStacksRespZ002b(playerRaceX)
-return { -- 190
+return { 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	maxSlots = rnd(3,3,4),
 	subraceTypes = rsub(),
-	value = { min = 190*kef, max = 190*kef*kr },
+	value = { min = 175*kef, max = 175*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
@@ -3692,12 +3760,12 @@ end
 --------------
 
 function zoneStacksP01(playerRaceX)
-return { -- 180
+return { 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = 180*kef, max = 180*kef*kr },
+	value = { min = 165*kef, max = 165*kef*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0005', min = 2, max = 2 }, { id = 'g000ig0006', min = 1, max = 1 }), --2хил50/хил100
@@ -3725,12 +3793,12 @@ end
 ----------
 
 function Pred1RespZ0a(playerRaceX)
-return {  --200xp*2 -- сферы
+return {  -- сферы
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode1(200), max = vgmode1(200)*kr },
+	value = { min = vgmode1(220), max = vgmode1(220)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0005', min = 1, max = 1}, --хил50
@@ -3741,12 +3809,12 @@ return {  --200xp*2 -- сферы
 }
 end
 function Pred1RespZ0b(playerRaceX)
-return {  --200xp*2 -- сферы
+return {  -- сферы
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode1(200), max = vgmode1(200)*kr },
+	value = { min = vgmode1(230), max = vgmode1(230)*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0180', min = 1, max = 1 }, -- хил25
@@ -3758,12 +3826,12 @@ return {  --200xp*2 -- сферы
 end
 
 function Pred1RespZ01a(playerRaceX)
-return { --250xp*2 -- свиткок т1
+return { -- свиткок т1
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode1(250), max = vgmode1(250)*kr },
+	value = { min = vgmode1(240), max = vgmode1(240)*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 200, max = 200 },
@@ -3776,7 +3844,7 @@ return { --250xp*2 -- свиткок т1
 }
 end
 function Pred1RespZ01b(playerRaceX)
-return { --250xp*2
+return { --драги
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
@@ -3793,12 +3861,12 @@ return { --250xp*2
 end
 
 function Pred1RespZ02(playerRaceX)
-return { --300xp*1 -- драги75
+return { -- драги75
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode1(300), max = vgmode1(300)*kr },
+	value = { min = vgmode1(260), max = vgmode1(260)*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
@@ -3810,12 +3878,12 @@ return { --300xp*1 -- драги75
 end
 
 function Pred1RespZ03(playerRaceX)
-return { --310xp*1
+return { -- мал.шар
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode1(310), max = vgmode1(310)*kr },
+	value = { min = vgmode1(270), max = vgmode1(270)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
@@ -3827,12 +3895,12 @@ return { --310xp*1
 end
 
 function Pred1RespZ04(playerRaceX)
-return { -- 330*1
+return { -- пермо200
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode1(330), max = vgmode1(330)*kr },
+	value = { min = vgmode1(280), max = vgmode1(280)*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
@@ -3845,12 +3913,12 @@ end
 
 
 function Pred1RespZD(playerRaceX)
-return { --350xp*1 -- талисман 200-275
+return { -- талисман 200-275
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode1(350), max = vgmode1(350)*kr },
+	value = { min = vgmode1(290), max = vgmode1(290)*kr },
 	loot = {
 		items = {
 			{ id = rnd('g000ig0001','g001ig0378','g001ig0378'), min = 1, max = 1 }, --рес/хил75/хил75
@@ -3861,6 +3929,28 @@ return { --350xp*1 -- талисман 200-275
 }
 end
 
+
+--------------
+-- Отряд проход12
+--------------
+
+function zoneStacksP12(race,playerRaceX)
+return { -- 
+	owner = playmobsOwner(playerRaceX),
+	leaderModifiers = playmobsModif(),
+	count = 1,
+	subraceTypes = rsub(),
+	value = { min = vgmode2(270), max = vgmode2(270)*kr },
+	loot = {
+		items = {
+			{ id = rnd('g000ig0001','g000ig0006','g000ig0006'), min = 1, max = 1 }, --рес/хил100/хил100
+			{ id = rnd(ExtraHomeMana(race),ExtraHomeMana(race),rms(),'g001ig0432'), min = 1, max = 1}, -- родн. шар / родн. шар / случ. шар / аметист125
+		}
+	}
+}
+end
+
+----
 
 ------------------
 -- Отряды т2
@@ -3877,35 +3967,13 @@ local kcross = 1.1 -- усиление для кросса
 end
 
 
---------------
--- Отряд проход12
---------------
-
-function zoneStacksP12(race,playerRaceX)
-return { -- 320
-	owner = playmobsOwner(playerRaceX),
-	leaderModifiers = playmobsModif(),
-	count = 1,
-	subraceTypes = rsub(),
-	value = { min = vgmode2(320), max = vgmode2(320)*kr },
-	loot = {
-		items = {
-			{ id = rnd('g000ig0001','g000ig0006','g000ig0006'), min = 1, max = 1 }, --рес/хил100/хил100
-			{ id = rnd(ExtraHomeMana(race),ExtraHomeMana(race),rms(),'g001ig0432'), min = 1, max = 1}, -- родн. шар / родн. шар / случ. шар / аметист125
-		}
-	}
-}
-end
-
-----
-
 function zoneStacksResp1(playerRaceX)
-return { -- 350xp*1
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(350), max = vgmode2(350)*kr },
+	value = { min = vgmode2(360), max = vgmode2(360)*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
@@ -3917,12 +3985,12 @@ return { -- 350xp*1
 end
 
 function Pred1Resp01a(playerRaceX)
-return { -- 350хп*2
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(350), max = vgmode2(350)*kr },
+	value = { min = vgmode2(370), max = vgmode2(370)*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
@@ -3933,7 +4001,7 @@ return { -- 350хп*2
 }
 end
 function Pred1Resp01b(playerRaceX)
-return { -- 380хп*2
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
@@ -3950,12 +4018,12 @@ return { -- 380хп*2
 end
 
 function zoneStacksRespa(playerRaceX)
-return { -- 400xp*2 / сфера 200
+return { -- сфера 200
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(400), max = vgmode2(400)*kr },
+	value = { min = vgmode2(390), max = vgmode2(390)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
@@ -3966,7 +4034,7 @@ return { -- 400xp*2 / сфера 200
 }
 end
 function zoneStacksRespb(playerRaceX)
-return { -- 400xp*2 / свиток 200
+return { -- свиток 200
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
@@ -3985,12 +4053,12 @@ return { -- 400xp*2 / свиток 200
 end
 
 function Pred1Resp1a(playerRaceX)
-return { -- 400хп*2 
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(400), max = vgmode2(400)*kr },
+	value = { min = vgmode2(410), max = vgmode2(410)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
@@ -4001,12 +4069,12 @@ return { -- 400хп*2
 }
 end
 function Pred1Resp1b(playerRaceX)
-return { -- 430хп*2 --
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(430), max = vgmode2(430)*kr },
+	value = { min = vgmode2(420), max = vgmode2(420)*kr },
 	loot = {
 		items = {
 			{ id = rnd('g000ig0001','g000ig0006'), min = 1, max = 1 }, --рес/хил100
@@ -4018,12 +4086,12 @@ return { -- 430хп*2 --
 end
 
 function Pred1Resp2a(playerRaceX)
-return { -- 450хп*2 -- свиток т1
+return { -- свиток т1
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(450), max = vgmode2(450)*kr },
+	value = { min = vgmode2(430), max = vgmode2(430)*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 200, max = 200 },
@@ -4036,12 +4104,12 @@ return { -- 450хп*2 -- свиток т1
 }
 end
 function Pred1Resp2b(playerRaceX)
-return { -- 470хп*2 -- 
+return { --
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(470), max = vgmode2(470)*kr },
+	value = { min = vgmode2(440), max = vgmode2(440)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4053,12 +4121,12 @@ return { -- 470хп*2 --
 end
 
 function Pred1Resp3a(playerRaceX)
-return { -- 500хп*2 -- сфера400
+return { -- сфера400
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(500), max = vgmode2(500)*kr },
+	value = { min = vgmode2(450), max = vgmode2(450)*kr },
 	loot = {
 		items = {
 			{ id = rnd('g000ig0001','g000ig0006'), min = 1, max = 1 }, -- рес/хил100
@@ -4069,12 +4137,12 @@ return { -- 500хп*2 -- сфера400
 }
 end
 function Pred1Resp3b(playerRaceX)
-return { -- 500хп*2 -- свиток400
+return { -- свиток400
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(500), max = vgmode2(500)*kr },
+	value = { min = vgmode2(460), max = vgmode2(460)*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 400, max = 400 },
@@ -4088,12 +4156,12 @@ return { -- 500хп*2 -- свиток400
 end
 
 function Pred1Resp4a(playerRaceX)
-return { -- 520хп*2 -- пермо
+return { -- пермо
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(530), max = vgmode2(530)*kr },
+	value = { min = vgmode2(470), max = vgmode2(470)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0005', min = 1, max = 1 }, --хил100
@@ -4104,12 +4172,12 @@ return { -- 520хп*2 -- пермо
 }
 end
 function Pred1Resp4b(playerRaceX)
-return { -- 550хп -- талик т3
+return { -- талик т3
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode2(550), max = vgmode2(550)*kr },
+	value = { min = vgmode2(480), max = vgmode2(480)*kr },
 	loot = {
 		items = {
 			{ id = rnd('g000ig0001','g000ig0001','g000ig0006'), min = 1, max = 1 }, --рес/рес/хил100
@@ -4122,12 +4190,12 @@ return { -- 550хп -- талик т3
 end
 
 function Pred1Resp5(playerRaceX)
-return { -- 550хп*1 -- посох 200
+return { -- посох 200
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode2(550), max = vgmode2(550)*kr },
+	value = { min = vgmode2(490), max = vgmode2(490)*kr },
 	loot = {
 		itemTypes = { Item.Wand },
 		value = { min = 200, max = 200 },
@@ -4142,12 +4210,12 @@ return { -- 550хп*1 -- посох 200
 end
 
 function Pred1RespD(playerRaceX)
-return { -- 600хп*1 -- перк 600 / случ. пермо-эликсир на 5%
+return { -- перк 600 / случ. пермо-эликсир на 5%
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode2(600), max = vgmode2(600)*kr },
+	value = { min = vgmode2(500), max = vgmode2(500)*kr },
 	loot = {
 		items = {
 			{ id = rnd('g000ig0001','g000ig0006'), min = 1, max = 1 }, -- рес/хил100
@@ -4158,6 +4226,31 @@ return { -- 600хп*1 -- перк 600 / случ. пермо-эликсир на 5%
 	}
 }
 end
+
+
+
+--------------
+-- Отряд проход23
+--------------
+
+function zoneStacksP23(race1,playerRaceX)
+return { -- 570
+	owner = playmobsOwner(playerRaceX),
+	leaderModifiers = playmobsModif(),
+	count = 1,
+	subraceTypes = rsub(),
+	value = { min = vgmode2(480), max = vgmode2(480)*kr },
+	loot = {
+		items = {
+			{ id = rnd('g000ig0001','g000ig0006'), min = 1, max = 1 }, --рес/хил100
+			{ id = rnd(ExtraSecondMana(race1),ExtraSecondMana(race1),rms(),'g001ig0433'), min = 1, max = 1}, -- второй. шар / второй. шар / случ. шар / аквамарин175
+			{ id = rnd(b15(),w15()), min = 1, max = 1 }, --случ. банка15 / случ. вард
+		}
+	}
+}
+end
+
+----
 
 --------------------
 -- Отряды т3
@@ -4173,36 +4266,13 @@ local kcross = 1.15 -- усиление для кросса
 	end
 end
 
---------------
--- Отряд проход23
---------------
-
-function zoneStacksP23(race1,playerRaceX)
-return { -- 570
-	owner = playmobsOwner(playerRaceX),
-	leaderModifiers = playmobsModif(),
-	count = 1,
-	subraceTypes = rsub(),
-	value = { min = vgmode2(570), max = vgmode2(570)*kr },
-	loot = {
-		items = {
-			{ id = rnd('g000ig0001','g000ig0006'), min = 1, max = 1 }, --рес/хил100
-			{ id = rnd(ExtraSecondMana(race1),ExtraSecondMana(race1),rms(),'g001ig0433'), min = 1, max = 1}, -- второй. шар / второй. шар / случ. шар / аквамарин175
-			{ id = rnd(b15(),w15()), min = 1, max = 1 }, --случ. банка15 / случ. вард
-		}
-	}
-}
-end
-
-----
-
 function zoneStacksZone34a(playerRaceX)
-return { -- 600xp*3
+return { --
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode3(600), max = vgmode3(600)*kr },
+	value = { min = vgmode3(650), max = vgmode3(650)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
@@ -4214,12 +4284,12 @@ return { -- 600xp*3
 }
 end
 function zoneStacksZone34b(playerRaceX)
-return { -- 600xp*3
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode3(600), max = vgmode3(600)*kr },
+	value = { min = vgmode3(675), max = vgmode3(675)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4231,12 +4301,12 @@ return { -- 600xp*3
 }
 end
 function zoneStacksZone34c(playerRaceX)
-return { -- 600xp*3
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = rsub(),
-	value = { min = vgmode3(600), max = vgmode3(600)*kr },
+	value = { min = vgmode3(700), max = vgmode3(700)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
@@ -4249,19 +4319,19 @@ return { -- 600xp*3
 end
 
 function Pred1Zone1a(playerRaceX)
-return { -- 700хп*2 -- свиток т2
+return { -- свиток т2
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode3(700), max = vgmode3(700)*kr },
+	value = { min = vgmode3(725), max = vgmode3(725)*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 400, max = 400 },
 		itemValue = { min = 400, max = 400 },
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
-			{ id = 'g001ig0180', min = 1, max = 1}, -- хил25
+			{ id = 'g000ig0005', min = 1, max = 1}, -- хил50
 			{ id = b15(), min = 1, max = 1 }, 
 			{ id = e2(), min = 1, max = 1 }, --эликсир200
 		}
@@ -4269,16 +4339,16 @@ return { -- 700хп*2 -- свиток т2
 }
 end
 function Pred1Zone1b(playerRaceX)
-return { -- 700хп*2
+return { -- 
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode3(700), max = vgmode3(700)*kr },
+	value = { min = vgmode3(750), max = vgmode3(750)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
-			{ id = 'g001ig0180', min = 1, max = 1}, -- хил25
+			{ id = 'g000ig0005', min = 1, max = 1}, -- хил50
 			{ id = w15(), min = 1, max = 1 },
 			{ id = b15(), min = 1, max = 1 }, 		
 			{ id = 'g001ig0128', min = 1, max = 1 }, --оружия
@@ -4288,12 +4358,12 @@ return { -- 700хп*2
 end
 
 function Pred1Zone2a(playerRaceX)
-return { -- 800хп*2 -- сфера400-500
+return { -- сфера400-500
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode3(800), max = vgmode3(800)*kr },
+	value = { min = vgmode3(775), max = vgmode3(775)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4306,7 +4376,7 @@ return { -- 800хп*2 -- сфера400-500
 }
 end
 function Pred1Zone2b(playerRaceX)
-return { -- 800хп*2 -- 
+return { --  
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
@@ -4325,12 +4395,12 @@ return { -- 800хп*2 --
 end
 
 function Pred1Zone3a(playerRaceX)
-return { -- 900хп*2 -- элексир буст 425-500
+return { -- элексир буст 425-500
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode3(900), max = vgmode3(900)*kr },
+	value = { min = vgmode3(825), max = vgmode3(825)*kr },
 	loot = {
 		itemTypes = { Item.PotionBoost },
 		value = { min = 400, max = 540 }, -- эликсир 425-500
@@ -4345,12 +4415,12 @@ return { -- 900хп*2 -- элексир буст 425-500
 }
 end
 function Pred1Zone3b(playerRaceX)
-return { -- 900хп*2 -- свиток 450-650
+return { -- свиток 450-650
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = vgmode3(900), max = vgmode3(900)*kr },
+	value = { min = vgmode3(850), max = vgmode3(850)*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 450, max = 650 },
@@ -4366,16 +4436,16 @@ return { -- 900хп*2 -- свиток 450-650
 end
 
 function Pred1Zone4a(playerRaceX)
-return { -- 1000хп*2 -- пермо
+return { -- пермо
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode3(1000), max = vgmode3(1000)*kr },
+	value = { min = vgmode3(875), max = vgmode3(875)*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
-			{ id = 'g000ig0005', min = 1, max = 1 }, --хил50
+			{ id = 'g001ig0378', min = 1, max = 1 }, --хил75
 			{ id = e4(), min = 1, max = 1 }, --эликсир400
 			{ id = b15(), min = 1, max = 1 }, 
 			{ id = pw6[4], min = 1, max = 1 }, -- пермо-вард-стихия		
@@ -4384,16 +4454,16 @@ return { -- 1000хп*2 -- пермо
 }
 end
 function Pred1Zone4b(playerRaceX)
-return { -- 1000хп*2 -- талик
+return { --- талик
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode3(1000), max = vgmode3(1000)*kr },
+	value = { min = vgmode3(900), max = vgmode3(900)*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
-			{ id = 'g000ig0005', min = 1, max = 1 }, --хил50
+			{ id = 'g001ig0378', min = 1, max = 1 }, --хил75
 			{ id = e4(), min = 1, max = 1 }, -- эликсир400
 			{ id = e4(), min = 1, max = 1 }, -- эликсир400
 			{ id = rndy(ttal4), min = 1, max = 1}, -- талик т4
@@ -4403,12 +4473,12 @@ return { -- 1000хп*2 -- талик
 end
 
 function Pred1ZoneD(playerRaceX)
-return { --1100хп*1 --свиток т3 + пермо
+return { --свиток т3 + пермо
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = vgmode3(1100), max = vgmode3(1100)*kr },
+	value = { min = vgmode3(925), max = vgmode3(925)*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 550, max = 550 },
@@ -4429,10 +4499,10 @@ end
 --------------------
 
 function zoneStacksZone5a()
-return { -- 1100хп*3 --драги + оз50
+return { -- драги
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = 1000*kef, max = 1000*kef*kr},
+	value = { min = 900*kef, max = 900*kef*kr},
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4445,10 +4515,10 @@ return { -- 1100хп*3 --драги + оз50
 }
 end
 function zoneStacksZone5b()
-return { -- 1100хп*3 --драги + крит15
+return { --драги
 	subraceTypes = rsub(),
 	count = 1,
-	value = { min = 1000*kef, max = 1000*kef*kr},
+	value = { min = 950*kef, max = 950*kef*kr},
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1 }, --хил100
@@ -4461,7 +4531,7 @@ return { -- 1100хп*3 --драги + крит15
 }
 end
 function zoneStacksZone5c()
-return { -- 1100хп*3 --вард.урон
+return { --
 	subraceTypes = rsub(),
 	count = 1,
 	value = { min = 1000*kef, max = 1000*kef*kr},
@@ -4479,10 +4549,10 @@ return { -- 1100хп*3 --вард.урон
 end
 
 function zoneStacksZone501()
-return { -- 1200 шар
+return { -- шар
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1100*kef, max = 1100*kef*kr },
+	value = { min = 1050*kef, max = 1050*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4496,10 +4566,10 @@ return { -- 1200 шар
 end
 
 function zoneStacksZone502()
-return { -- 1300 точн30 / сл.банка30 + 25вамп 
+return { -- точн30 / сл.банка30 + 25вамп 
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1200*kef, max = 1200*kef*kr },
+	value = { min = 1100*kef, max = 1100*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4514,10 +4584,10 @@ return { -- 1300 точн30 / сл.банка30 + 25вамп
 end
 
 function zoneStacksZone503()
-return { -- 1400 сл.банка30
+return { -- сл.банка30
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1250*kef, max = 1250*kef*kr },
+	value = { min = 1150*kef, max = 1150*kef*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
@@ -4532,10 +4602,10 @@ return { -- 1400 сл.банка30
 end
 
 function Pred1Zone51()
-return { -- 1500 свиток
+return { -- свиток
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1350*kef, max = 1350*kef*kr },
+	value = { min = 1200*kef, max = 1200*kef*kr },
 	loot = {
 		itemTypes = { Item.Scroll },
 		value = { min = 550, max = 550 },
@@ -4552,10 +4622,10 @@ return { -- 1500 свиток
 end
 
 function Pred1Zone52()
-return { -- 1500 сфера
+return { -- сфера
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1350*kef, max = 1350*kef*kr },
+	value = { min = 1250*kef, max = 1250*kef*kr },
 	loot = {
 
 		items = {
@@ -4571,10 +4641,10 @@ return { -- 1500 сфера
 end
 
 function Pred1Zone53()
-return { -- 1600 талик
+return { -- талик
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1450*kef, max = 1450*kef*kr },
+	value = { min = 1300*kef, max = 1300*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1}, --хил100
@@ -4589,10 +4659,10 @@ return { -- 1600 талик
 end
 
 function Pred1Zone54()
-return { -- 1600 пермо
+return { -- пермо
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1450*kef, max = 1450*kef*kr },
+	value = { min = 1350*kef, max = 1350*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }, --рес/хил100
@@ -4607,10 +4677,10 @@ return { -- 1600 пермо
 end
 
 function Pred1Zone5D()
-return { --1800хп*1 -- пермо
+return { -- пермо
 	count = 1,
 	subraceTypes = NoUndead(),
-	value = { min = 1600*kef, max = 1600*kef },
+	value = { min = 1400*kef, max = 1400*kef*kr},
 	loot = {
 		items = {
 			{ id = 'g000ig0001', min = 1, max = 1 }, --рес
@@ -4630,7 +4700,7 @@ end
 --0
 function guard0() -- респ0
 return {
-	value = { min = 170*kef, max = 178*kef },
+	value = { min = 135*kef, max = 135*kef*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0005', min = 1, max = 1}, { id = 'g001ig0180', min = 2, max = 2}), -- хил50/2хил25
@@ -4643,7 +4713,7 @@ end
 --1
 function guard1() -- зона1 --драги 250-375
 return {
-	value = { min = 250*kef, max = 260*kef },
+	value = { min = 230*kef, max = 230*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
@@ -4656,7 +4726,7 @@ end
 --2
 function guard2() -- зона2 --драги 250
 return {
-	value = { min = 400*kef, max = 420*kef },
+	value = { min = 380*kef, max = 380*kef*kr },
 	loot = {
 		itemTypes = { Item.Valuable },
 		value = { min = 250, max = 250 },
@@ -4671,7 +4741,7 @@ end
 
 function guard2n() -- зона2 наём.
 return {
-	value = { min = 450*kef, max = 475*kef },
+	value = { min = 380*kef, max = 380*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1}, -- хил100
@@ -4684,7 +4754,7 @@ end
 
 function guard2r() -- зона2 обменник
 return {
-	value = { min = 450*kef, max = 475*kef },
+	value = { min = 380*kef, max = 380*kef*kr },
 	loot = {
 		items = {
 			{ id = 'g000ig0006', min = 1, max = 1}, -- хил100
@@ -4697,7 +4767,7 @@ end
 
 function guard2m() -- зона2 башн.
 return {
-	value = { min = 450*kef, max = 475*kef },
+	value = { min = 380*kef, max = 380*kef*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
@@ -4711,7 +4781,7 @@ end
 --3
 function guard3m() -- зона3 башн.
 return {
-	value = { min = 750*kef, max = 790*kef },
+	value = { min = 725*kef, max = 725*kef*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
@@ -4725,7 +4795,7 @@ end
 
 function guard3() -- зона3 --драги 500
 return {
-	value = { min = 700*kef, max = 735*kef },
+	value = { min = 725*kef, max = 725*kef*kr },
 	loot = {
 		itemTypes = { Item.Valuable },
 		value = { min = 500, max = 500 },
@@ -4741,7 +4811,7 @@ end
 
 function guard3n() -- зона3 наём.
 return {
-	value = { min = 750*kef, max = 790*kef },
+	value = { min = 725*kef, max = 725*kef*kr },
 	loot = {
 		items = {
 				orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
@@ -4756,13 +4826,14 @@ end
 --4
 function guard4() -- зона4 центр --драги
 return {
-	value = { min = 1200*kef, max = 1260*kef },
+	value = { min = 1100*kef, max = 1100*kef*kr },
 	loot = {
 		itemTypes = { Item.Valuable },
-		value = { min = 950, max = 950 },
+		value = { min = 1150, max = 1150 },
 		itemValue = { min = 500, max = 750 },
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
+			{ id = 'g001ig0378', min = 1, max = 1}, --хил75
 			{ id = 'g000ig0006', min = 1, max = 1}, --хил100
 			{ id = b15(), min = 1, max = 1 }, --случ. банка на 15
 		},
@@ -4772,13 +4843,14 @@ end
 
 function guard4r() -- зона4 центр обменник
 return {
-	value = { min = 1100*kef, max = 1100*kef },
+	value = { min = 1100*kef, max = 1100*kef*kr },
 	loot = {
 		items = {
 			orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
 			{ id = 'g000ig0006', min = 1, max = 1}, -- хил100
 			orr({ id = 'g001ig0432', min = 1, max = 1 }, { id = rms(), min = 1, max = 1 }), --аметист125/случ. шар манны
 			{ id = e4(), min = 1, max = 1 }, --
+			{ id = w15(), min = 1, max = 1 }, --случ. вард стих.
 		},
 	}
 }
@@ -4786,7 +4858,7 @@ end
 
 function guard4n() -- зона4 центр наём.
 return {
-	value = { min = 1000*kef, max = 1000*kef },
+	value = { min = 1100*kef, max = 1100*kef*kr },
 	loot = {
 		items = {
 				orr({ id = 'g000ig0001', min = 1, max = 1 }, { id = 'g000ig0006', min = 1, max = 1 }), --рес/хил100
@@ -4829,7 +4901,7 @@ function zoneGuardZone00(restx,resty,restz)
 	end
 return {
 	subraceTypes = {Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf}, -- Subrace.Undead, Subrace.NeutralDragon,  убрал
-	value = { min = 630*kef, max = 660*kef }, 
+	value = { min = 580*kef, max = 580*kef*kr }, 
 	leaderIds = goldr14,
 	-- сопротивляемость ворам -10
 	leaderModifiers = {'g201um9131'},
@@ -4854,8 +4926,8 @@ return {
 end
 
 -- Главная охрана прохода между зонами 2-4
-function zoneGuardZone0(restx,resty)
-local getperk = rndynldr(tp2p)
+function zoneGuardZone0(restp,restx,resty)
+local getperk = rndynldr(restp)
 --local getnameldr = nldr
 --local getraceldr = rldr
 local getsubraceldr = sldr
@@ -4863,7 +4935,7 @@ return {
 	--subraceTypes = { Subrace.NeutralDragon, Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf }, -- Subrace.Undead, убрал
 	--subraceTypes = getraceldr, -- раса отряда лидера
 	subraceTypes = { Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf }, -- субрасы воинов отряда лидера
-	value = { min = 1050*kef, max = 1100*kef }, 
+	value = { min = 970*kef, max = 970*kef*kr }, 
 	leaderIds = goldr24,
 	subrace = getsubraceldr,
 	-- сопротивляемость ворам -10
@@ -4889,8 +4961,8 @@ return {
 end
 
 -- Главная охрана прохода между зонами 3-4
-function zoneGuardZone(restx,resty)
-local getperk = rndynldr(tp2p)
+function zoneGuardZone(restp,restx,resty)
+local getperk = rndynldr(restp)
 --local getnameldr = nldr
 --local getraceldr = rldr
 local getsubraceldr = sldr
@@ -4898,7 +4970,7 @@ return {
 	--subraceTypes = { Subrace.NeutralDragon, Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf }, -- Subrace.Undead, убрал
 	--subraceTypes = getraceldr, -- раса отряда лидера
 	subraceTypes = { Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf }, -- субрасы воинов отряда лидера
-	value = { min = 1600*kef, max = 1680*kef },
+	value = { min = 1450*kef, max = 1450*kef*kr },
 	leaderIds = goldr34,
 	subrace = getsubraceldr,
 	-- сопротивляемость ворам -10
@@ -4940,7 +5012,7 @@ mix(itemGuardZoneR)
 
 return {
 	--subraceTypes = { Subrace.NeutralDragon, Subrace.Human, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf }, -- Subrace.Undead, убрал
-	value = { min = 2280*kef, max = 2400*kef },
+	value = { min = 2000*kef, max = 2000*kef*kr },
 	leaderIds = goldr3t,
 	-- сопротивляемость ворам -10
 	leaderModifiers = {'g201um9131'},
@@ -4967,7 +5039,8 @@ end
 -- Вернет таблицу с описанием Респа 0
 
 function getPlayerZone00(zoneId, playerRace, playerRaceX, zoneSize)
-
+	local ruins = zoneRuinRespZ0() --new
+	local merchants = zoneMerchRespZ0() --new
 	return {
 		id = zoneId,
 		type = Zone.PlayerStart,
@@ -4979,8 +5052,8 @@ function getPlayerZone00(zoneId, playerRace, playerRaceX, zoneSize)
 		--terrainType = getPlayerTerrain(playerRace),
 		--terrain = 10,
 		mines = getMinesRespZ(playerRace),
-		merchants = zoneMerchRespZ0(),
-		ruins = zoneRuinRespZ0(),
+		ruins = ruins, --new
+		merchants = merchants, --new
 		bags = bagsResp00(),
 		stacks = {zoneStacksRespZ00a0(playerRaceX), zoneStacksRespZ00a1(playerRaceX), zoneStacksRespZ00a(playerRaceX), zoneStacksRespZ00b(playerRaceX), zoneStacksRespZ00c(playerRaceX), zoneStacksRespZ001a(playerRaceX), zoneStacksRespZ001b(playerRaceX), zoneStacksRespZ002a(playerRaceX), zoneStacksRespZ002b(playerRaceX)},
 
@@ -5041,19 +5114,21 @@ end
 
 -- Вернет таблицу с описанием зоны 1
 function getPlayerZone0(zoneId, playerRace, playerRaceX, zoneSize)
-
+	local ruins = zoneRuinRespZ() --new
+	local towns = zoneTownsResp0(playerRace) --new
+	local merchants = zoneMerchRespZ() --new
 	return {
 		id = zoneId,
 		type = Zone.Junction,
 		race = playerRace,
 		size = zoneSize,
 		label = 1,
-		merchants = zoneMerchRespZ(),
-		towns = zoneTownsResp0(playerRace),
-		ruins = zoneRuinRespZ(),
+		mines = getMinesRespZ2(playerRace),
+		ruins = ruins, --new
+		towns = towns, --new
+		merchants = merchants, --new
 		mercenaries = zoneMercenZoneX(playerRace),
 		bags = bagsResp0(),
-		mines = getMinesRespZ2(playerRace),
 		stacks = {Pred1RespZ0a(playerRaceX), Pred1RespZ0b(playerRaceX), Pred1RespZ01a(playerRaceX), Pred1RespZ01b(playerRaceX), Pred1RespZ02(playerRaceX), Pred1RespZ03(playerRaceX), Pred1RespZ04(playerRaceX), Pred1RespZD(playerRaceX), PredSkin(210, 220, 200, 225,playerRaceX), PredBarb(220,230,0,0,playerRaceX)},
 
 	}
@@ -5061,17 +5136,20 @@ end
 
 -- Респ: Вернет таблицу с описанием зоны 2
 function getPlayerZone(zoneId, playerRace, playerRaceX, zoneSize)
+	local ruins = zoneRuinResp() --new
+	local towns = zoneTownsResp(playerRace) --new
+	local merchants = zoneMerchResp() --new
 	return {
 		id = zoneId,
 		type = Zone.Junction, -- Junction -- Treasure
 		race = playerRace,
 		size = zoneSize,
 		label = 2,
-		merchants = zoneMerchResp(),
-		towns = zoneTownsResp(playerRace),
-		ruins = zoneRuinResp(),
-		mercenaries = zoneMercenZone12(playerRace),
 		mines = getMinesResp(playerRace),
+		ruins = ruins, --new
+		towns = towns, --new
+		merchants = merchants, --new
+		mercenaries = zoneMercenZone12(playerRace),
 		mages = zoneMageResp(),
 --		resourceMarkets = rMarketsZone2(),
 		stacks = {zoneStacksRespa(playerRaceX), zoneStacksRespb(playerRaceX), zoneStacksResp1(playerRaceX), Pred1Resp01a(playerRaceX), Pred1Resp01b(playerRaceX), Pred1Resp1a(playerRaceX), Pred1Resp1b(playerRaceX), Pred1Resp2a(playerRaceX), Pred1Resp2b(playerRaceX), Pred1Resp3a(playerRaceX), Pred1Resp3b(playerRaceX), Pred1Resp4a(playerRaceX), Pred1Resp4b(playerRaceX), Pred1Resp5(playerRaceX), Pred1RespD(playerRaceX), PredSkin(390, 400, 200, 250,playerRaceX), PredBarb(480,484,200,200,playerRaceX)},
@@ -5081,16 +5159,19 @@ end
 
 -- Вернет таблицу с описанием зоны 3
 function getTreasureZone34(zoneId, playerRace, playerRaceX, zoneSizeTre)
+	local ruins = zoneRuinZone34() --new
+	local towns = zoneTownsZone34(playerRace) --new
+	local merchants = zoneMerchZone34() --new
 	return {
 		id = zoneId,
 		race = playerRace,
 		type = Zone.Junction,
 		size = zoneSizeTre,
 		label = 3,
-		merchants = zoneMerchZone34(),
-		towns = zoneTownsZone34(playerRace),
-		ruins = zoneRuinZone34(),
 		mines = getMinesZone34(playerRace),
+		ruins = ruins, --new
+		towns = towns, --new
+		merchants = merchants, --new
 		mages = zoneMageZone34(),
 		mercenaries = zoneMercenZone(playerRace),
 		stacks = {zoneStacksZone34a(playerRaceX), zoneStacksZone34b(playerRaceX), zoneStacksZone34c(playerRaceX), Pred1Zone1a(playerRaceX), Pred1Zone1b(playerRaceX), Pred1Zone2a(playerRaceX), Pred1Zone2b(playerRaceX), Pred1Zone3a(playerRaceX), Pred1Zone3b(playerRaceX), Pred1Zone4a(playerRaceX), Pred1Zone4b(playerRaceX), Pred1ZoneD(playerRaceX), PredBarb(770,774,400,400,playerRaceX) },
@@ -5107,11 +5188,11 @@ function getTreasureZone5(zoneId, playerRace, playerRace2, zoneSizeTre)
 		type = Zone.Treasure,
 		size = zoneSizeTre,
 		label = 4,
-		merchants = zoneMerchZone5(),
-		towns = zoneTownsZone5(),
-		mercenaries = zoneMercenZone4(playerRace, playerRace2),
-		ruins = zoneRuinZone5(),
 		mines = getMinesZone5(playerRace, playerRace2),
+		ruins = zoneRuinZone5(),
+		towns = zoneTownsZone5(),
+		merchants = zoneMerchZone5(),
+		mercenaries = zoneMercenZone4(playerRace, playerRace2),
 		resourceMarkets = rMarketsZone5(),
 		stacks = {zoneStacksZone5a(), zoneStacksZone5b(), zoneStacksZone5c(), zoneStacksZone501(), zoneStacksZone502(), zoneStacksZone503(), Pred1Zone51(), Pred1Zone52(), Pred1Zone53(), Pred1Zone54(), Pred1Zone5D(), PredBarb(1550,1600,500,600) },
 		bags = bagsZone5(playerRace, playerRace2),
@@ -5133,7 +5214,7 @@ function getTreasureZoneTrainers(zoneId, playerRace, zoneSizeTre)
 		mines = getMinesX(playerRace),
 		bags = bagsRespX(), -- криво генерит с сундуком!
 		stacks = { PredSkinX(playerRace, 41, 54, 0, 0), PredSkinX(playerRace, 54, 64, 50, 50), PredSkinX(playerRace, 64, 74, 100, 100), PredSkinX(playerRace, 74, 84, 150, 150),
-			zoneGuardZoneT(playerRace,flagResp1[9],artResp1[10],artResp1[11],relResp1[9],bootResp1[4])		
+			zoneGuardZoneT(playerRace,takeTierItem("t2", "flag"),takeTierItem("t2", "art"),takeTierItem("t2", "art"),takeTierItem("t2", "rel"),takeTierItem("t2", "boot"))		 --new
 			},
 		trainers = {{ guard = gmm({}, PredSkin(90, 100, 100, 100)) }},
 	}
@@ -5193,10 +5274,11 @@ function getZones(races)
 	-- перемешать вспомогательную для банок на перк т1
 	mix(banka3)
 	
-	-- ИГРОК1
+	-- ИГРОК 1
 	gtal1() gtal2() gtal3() gtal4() gtal5()  -- [сброс т.таликов для игрока]
-	--gtp0p() -- [сброс т.перков для игрока]
 	gtp0p2() -- [сброс т.перков для игрока]
+	gtp0p0f() -- [сброс т.перков для игрока]
+	gtp0p1f() -- [сброс т.перков для игрока]
 	gts1p() -- [сброс т.свитков для игрока]
 
 	-- перемешать для 1 расы таблицу сфер т11
@@ -5207,10 +5289,11 @@ function getZones(races)
 	mix(p03) mix(p04) mix(p05) mix(pw4) mix(pw6) 
 	-- перемешать таблицы всех предметов для игрока 1
 	mix(orb200RespZ) mix(orb400RespZ) mix(orbZone34)
-	mix(artRespZ0) mix(relRespZ0) mix(bootRespZ0)
+	mix(artRespZ0) mix(relRespZ0) mix(bootRespZ0) mix(flagRespZ0) --new
 	mix(artRespZ) mix(relRespZ) mix(bootRespZ) mix(flagRespZ)
 	mix(artResp1) mix(relResp1) mix(flagResp1) mix(bootResp1)
 	mix(artZone34) mix(relZone34) mix(flagZone34) mix(bootZone34)
+	resetTierItemState() --new
 	
 	zones[1] = getPlayerZone00(0, races[1], races[2], z08) -- т0 красный 5
 
@@ -5222,24 +5305,21 @@ function getZones(races)
 	zones[3] = getPlayerZone(2, races[1], races[2], z26) -- т2 синий 9(10)
 	zones[4] = getTreasureZone34(3, races[1], races[2], z35) -- т3 белый 8(9)
 
+	-- перенос остатков банок на перки игрока 1 для ГО
+	pbrest1[1] = tp0p1[4] pbrest1[2] = tp0p1[5]
+
 	-- перенос остатков предметов игрока 1 для ГО
-	--tp0prest1[1] = tp0p[3]
 	p03rest1[1] = p03[3]
 	p04rest1[1] = p04[3]
 	p05rest1[1] = p05[5]
 	pw4rest1[1] = pw4[7] pw4rest1[2] = pw4[8]
 	pw6rest1[1] = pw6[5]
 	
-	-- было для переноса остатка наград в ГО1 - сейчас Не использую!!!
-	flagResp1rest1[1] = flagResp1[9]
-	artResp1rest1[1] = artResp1[10] artResp1rest1[2] = artResp1[11]
-	relResp1rest1[1] = relResp1[9]
-	bootResp1rest1[1] = bootResp1[4]
-
-	-- ИГРОК2
+	-- ИГРОК 2
 	gtal1() gtal2() gtal3() gtal4() gtal5()  -- [сброс т.таликов для игрока]
-	--gtp0p() -- [сброс т.перков для лавок]
 	gtp0p2() -- [сброс т.перков для игрока]
+	gtp0p0f() -- [сброс т.перков для игрока]
+	gtp0p1f() -- [сброс т.перков для игрока]
 	gts1p() -- [сброс т.свитков для игрока]	
 
 	-- перемешать для 2 расы таблицу сфер т11
@@ -5250,10 +5330,11 @@ function getZones(races)
 	mix(p03) mix(p04) mix(p05) mix(pw4) mix(pw6) 
 	-- перемешать таблицы всех предметов для игрока 2
 	mix(orb200RespZ) mix(orb400RespZ) mix(orbZone34)
-	mix(artRespZ0) mix(relRespZ0) mix(bootRespZ0)
+	mix(artRespZ0) mix(relRespZ0) mix(bootRespZ0) mix(flagRespZ0) --new
 	mix(artRespZ) mix(relRespZ) mix(bootRespZ) mix(flagRespZ)
 	mix(artResp1) mix(relResp1) mix(flagResp1) mix(bootResp1)
 	mix(artZone34) mix(relZone34) mix(flagZone34) mix(bootZone34)
+	resetTierItemState() --new
 	
 	zones[9] = getPlayerZone00(8, races[2], races[1], z08) -- т0 пурпурный
 
@@ -5265,21 +5346,16 @@ function getZones(races)
 	zones[7] = getPlayerZone(6, races[2], races[1], z26) -- т2 жёлтый
 	zones[6] = getTreasureZone34(5, races[2], races[1], z35) -- т3 серый
 
+	-- перенос остатков банок на перки игрока 1 для ГО
+	pbrest2[1] = tp0p1[4] pbrest2[2] = tp0p1[5]
+
 	-- перенос остатков предметов игрока 2 для ГО
-	--tp0prest2[1] = tp0p[3]
 	p03rest2[1] = p03[3]
 	p04rest2[1] = p04[3]
 	p05rest2[1] = p05[5]
 	pw4rest2[1] = pw4[7] pw4rest2[2] = pw4[8]
 	pw6rest2[1] = pw6[5]
 
-	-- было для переноса остатка наград в ГО1 - сейчас Не использую!!!
-	flagResp1rest2[1] = flagResp1[9]
-	artResp1rest2[1] = artResp1[10] artResp1rest2[2] = artResp1[11]
-	relResp1rest2[1] = relResp1[9]
-	bootResp1rest2[1] = bootResp1[4]
-	
-	
 	-- ЦЕНТР
 	-- перемешать таблицы всех предметов центра
 	mix(artZone5) mix(relZone5) mix(flagZone5) mix(bootZone5) mix(orbZone5)
@@ -5310,16 +5386,16 @@ function getZoneConnections(races,ban,art1,art2,tom,bot)
 local connections = {
 
 	-- т1 в центр
-	{from = 1, to = 4, size = 1, guard = zoneGuardZone00(p03rest1[1],pw4rest1[1],tp0p[3])}, -- ,tp0prest1[1])},
-	{from = 7, to = 4, size = 1, guard = zoneGuardZone00(p03rest2[1],pw4rest2[1],tp0p[3])}, -- ,tp0prest2[1])},
+	{from = 1, to = 4, size = 1, guard = zoneGuardZone00(p03rest1[1],pw4rest1[1],tp0p[3])},
+	{from = 7, to = 4, size = 1, guard = zoneGuardZone00(p03rest2[1],pw4rest2[1],tp0p[3])},
 
 	-- т2 в центр
-	{from = 2, to = 4, size = 1, guard = zoneGuardZone0(p04rest1[1],pw4rest1[2])},
-	{from = 6, to = 4, size = 1, guard = zoneGuardZone0(p04rest2[1],pw4rest2[2])},
+	{from = 2, to = 4, size = 1, guard = zoneGuardZone0(pbrest1[1],p04rest1[1],pw4rest1[2])},
+	{from = 6, to = 4, size = 1, guard = zoneGuardZone0(pbrest2[1],p04rest2[1],pw4rest2[2])},
 
 	-- т3 в центр
-	{from = 3, to = 4, size = 1, distance = 10, guard = zoneGuardZone(p05rest1[1],pw6rest1[1])},
-	{from = 5, to = 4, size = 1, distance = 10, guard = zoneGuardZone(p05rest2[1],pw6rest2[1])},
+	{from = 3, to = 4, size = 1, distance = 10, guard = zoneGuardZone(pbrest1[2],p05rest1[1],pw6rest1[1])},
+	{from = 5, to = 4, size = 1, distance = 10, guard = zoneGuardZone(pbrest2[2],p05rest2[1],pw6rest2[1])},
 
 	-- тренер т3_соперника
 	{from = 3, to = 9, size = 1, distance = 10, guard = zoneGuardZoneR()},
@@ -5336,10 +5412,6 @@ local connections = {
 	{from = 5, to = 6, size = 2, distance = rnd(1,2)}, {from = 5, to = 6, size = 2, distance = rnd(1,2)}, {from = 5, to = 6, size = 2, distance = rnd(1,2)}, {from = 5, to = 6, guard = gmm('',zoneStacksP23(races[2],races[1])), size = 2, distance = rnd(1,2)},
 
 	-- т0 тренер
--- С фракционной охраной	
---	{from = 0, to = 10, size = 3, guard = zoneGuardZoneT(races[1],flagResp1rest1[1],artResp1rest1[1],artResp1rest1[2],relResp1rest1[1],bootResp1rest1[1])},
---	{from = 9, to = 8, size = 3, guard = zoneGuardZoneT(races[2],flagResp1rest2[1],artResp1rest2[1],artResp1rest2[2],relResp1rest2[1],bootResp1rest2[1])},
-
 	{from = 0, to = 10, size = 2, distance = 1},
 	{from = 0, to = 10, size = 1},
 	{from = 9, to = 8, size = 2, distance = 1},
@@ -5377,6 +5449,124 @@ local connections = {
 	return connections
 end
 
+----------------
+-- События
+
+function getEvents(races)
+	local events = {}
+
+	-- 5-й день игрок 1 = просветка мини-зоны + отмена "пробитие"
+	local effect_fog_r1_event = {
+		name = "Unfog mimi-zone 1",
+		chance = 100,
+		occurOnce = true,
+		races = {races[1]},
+		targetRaces = {races[1]},
+		conditions = {
+			{ type = Condition.Frequency, frequency = 6 },
+		},
+		effects = {
+			{
+				type = Effect.Fog, -- добавить или убрать туман на карте
+				uid = 'LOC_ZONE_13_STACK_1_1', -- uid локации
+				races = {races[1]}, -- список рас, для которых применяется
+				fogSize = FogSize.x3, -- размер тумана. по умолчанию FogSize.x1; диапазон значений FogSize.x1 - x49
+				enable = false, -- true = добавить туман, false = убрать
+			},
+			{
+				type = Effect.EnableEvent, -- разрешение/запрещение другого события
+				uid = 'KillStack GO 1', -- имя (uid) события
+				enable = false, -- true = включить, false = выключить. по умолчанию true
+			}
+		}
+	}
+	table.insert(events, effect_fog_r1_event)
+
+	-- 5-й день игрок 2 = просветка мини-зоны + отмена "пробитие"
+	local effect_fog_r2_event = {
+		name = "Unfog mimi-zone 2",
+		chance = 100,
+		occurOnce = true,
+		races = {races[2]},
+		targetRaces = {races[2]},
+		conditions = {
+			{ type = Condition.Frequency, frequency = 6 },
+		},
+		effects = {
+			{
+				type = Effect.Fog, -- добавить или убрать туман на карте
+				uid = 'LOC_ZONE_14_STACK_1_1', -- uid локации
+				races = {races[2]}, -- список рас, для которых применяется
+				fogSize = FogSize.x3, -- размер тумана. по умолчанию FogSize.x1; диапазон значений FogSize.x1 - x49
+				enable = false, -- true = добавить туман, false = убрать
+			},
+			{
+				type = Effect.EnableEvent, -- разрешение/запрещение другого события
+				uid = 'KillStack GO 2', -- имя (uid) события
+				enable = false, -- true = включить, false = выключить. по умолчанию true
+			}
+		}
+	}
+	table.insert(events, effect_fog_r2_event)
+
+	-- пробитие ГО 1 = просветка мини-зоны + отмена "просветка"
+	local effect_go_r1_event = {
+		name = "KillStack GO 1",
+		chance = 100,
+		occurOnce = true,
+		races = {races[1]},
+		targetRaces = {races[1]},
+		conditions = {
+			{ type = Condition.KillStack, uid = 'ZONES_1_4_GUARD_1' },
+		},
+		effects = {
+			{
+				type = Effect.Fog, -- добавить или убрать туман на карте
+				uid = 'LOC_ZONE_13_STACK_1_1', -- uid локации
+				races = {races[1]}, -- список рас, для которых применяется
+				fogSize = FogSize.x3, -- размер тумана. по умолчанию FogSize.x1; диапазон значений FogSize.x1 - x49
+				enable = false, -- true = добавить туман, false = убрать
+			},
+			{
+				type = Effect.EnableEvent, -- разрешение/запрещение другого события
+				uid = 'Unfog mimi-zone 1', -- имя (uid) события
+				enable = false, -- true = включить, false = выключить. по умолчанию true
+			}
+		}
+	}
+	table.insert(events, effect_go_r1_event)
+
+	-- пробитие ГО 2 = просветка мини-зоны + отмена "просветка"
+	local effect_go_r2_event = {
+		name = "KillStack GO 2",
+		chance = 100,
+		occurOnce = true,
+		races = {races[2]},
+		targetRaces = {races[2]},
+		conditions = {
+			{ type = Condition.KillStack, uid = 'ZONES_7_4_GUARD_1' },
+		},
+		effects = {
+			{
+				type = Effect.Fog, -- добавить или убрать туман на карте
+				uid = 'LOC_ZONE_14_STACK_1_1', -- uid локации
+				races = {races[2]}, -- список рас, для которых применяется
+				fogSize = FogSize.x3, -- размер тумана. по умолчанию FogSize.x1; диапазон значений FogSize.x1 - x49
+				enable = false, -- true = добавить туман, false = убрать
+			},
+			{
+				type = Effect.EnableEvent, -- разрешение/запрещение другого события
+				uid = 'Unfog mimi-zone 2', -- имя (uid) события
+				enable = false, -- true = включить, false = выключить. по умолчанию true
+			}
+		}
+	}
+	table.insert(events, effect_go_r2_event)
+
+	return events
+end
+
+
 -- Вернет описание содержимого сценария для генератора - ОК
 function getTemplateContents(races, scenarioSize, parameters)
 	local contents = {}
@@ -5409,7 +5599,7 @@ function getTemplateContents(races, scenarioSize, parameters)
 		end
 		-- Сила Нейтралы
 		if parameters[3] then
-			kef = parameters[3] / 100 * 0.92 -- 0.92 - старое расчётное значение
+			kef = parameters[3] / 100
 		end		
 	end
 
@@ -5417,9 +5607,11 @@ function getTemplateContents(races, scenarioSize, parameters)
 	contents.scenarioVariables = getScenarioVariables()
 	contents.zones = getZones(races)
 	contents.connections = getZoneConnections(races)
+	contents.events = getEvents(races)
 
 	return contents
 end
+
 
 -- ШАБЛОН
 template = {
@@ -5606,6 +5798,9 @@ forbiddenUnits = {
 'g000uu2022', -- Ламия
 'g000uu8263', -- Чернокнижница
 'g000uu8046', -- Шаманка
+--+
+'g001uu7585', -- Мастер культа
+
 
 ------------- Исключения водных лидеров
 'g000uu8230', -- Чудище
