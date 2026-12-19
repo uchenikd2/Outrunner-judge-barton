@@ -12,7 +12,7 @@
 ---------------
 -- НАСТРОЙКИ
 -- Версия
-local ver = '3.5'
+local ver = '3.5b'
 
 -- режим карты (1 - для игры одним героем; 2 - для классической игры) parameters[1]
 
@@ -1423,7 +1423,7 @@ end
 -- Руины т0
 
 function zoneRuinRespZ0()
-local valueRuinRespZ0 = { min = 140*kef, max = 140*kef*kr }
+local valueRuinRespZ0 = { min = 150*kef, max = 150*kef*kr }
 local goldRuinRespZ0 = { min = kotovasiaGold(gmm(200,300)), max = kotovasiaGold(gmm(220,330))}
 return {
 	{
@@ -3517,7 +3517,7 @@ end
 --- Кастомные субрасы отряды-зленокожие-раса
 function customSubraces()
 	return {
-		{ uid = 'hobo', name = 'Нейтрал', subraceUnits = {
+		{ uid = 'hobo', name = 'Нейтрал', subraceUnits = {  --!!!Не использую
 			-- зеленокожие
             'g001uu7547', -- Бутуз 99
             'g000uu7547', -- Бутуз л. 99
@@ -3586,8 +3586,8 @@ return { -- 80 орк/cегаш, 90 череполом, 110 бутуз, 190! - палач 310! - людоед
 	owner = playmobsOwner(playerRaceX),
 	leaderModifiers = playmobsModif(),
 	count = 1,
-	subraceTypes = { 'hobo' },
---	subraceTypes = { Subrace.NeutralGreenSkin, Subrace.Human, Subrace.Undead, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf },
+--	subraceTypes = { 'hobo' },
+	subraceTypes = { Subrace.NeutralGreenSkin, Subrace.Human, Subrace.Undead, Subrace.Heretic, Subrace.Dwarf, Subrace.Elf },
 	value = { min = omin*kef, max = omax*kef },
 	loot = {
 		itemTypes = { Item.PotionHeal, Item.PotionRevive },
@@ -5412,14 +5412,16 @@ local connections = {
 	{from = 5, to = 6, size = 2, distance = rnd(1,2)}, {from = 5, to = 6, size = 2, distance = rnd(1,2)}, {from = 5, to = 6, size = 2, distance = rnd(1,2)}, {from = 5, to = 6, guard = gmm('',zoneStacksP23(races[2],races[1])), size = 2, distance = rnd(1,2)},
 
 	-- т0 тренер
-	{from = 0, to = 10, size = 2, distance = 1},
+	{from = 0, to = 10, size = 3, distance = 1},
+	{from = 0, to = 10, size = 2},
 	{from = 0, to = 10, size = 1},
-	{from = 9, to = 8, size = 2, distance = 1},
+	{from = 9, to = 8, size = 3, distance = 1},
+	{from = 9, to = 8, size = 2},
 	{from = 9, to = 8, size = 1},
 
 	-- тренер в центр
-	{from = 10, to = 4, size = 1, distance = 1}, {from = 10, to = 4, size = 1, distance = 1},
-	{from = 9, to = 4, size = 1, distance = 1}, {from = 9, to = 4, size = 1, distance = 1},
+	{from = 10, to = 4, size = 3, distance = 1}, {from = 10, to = 4, size = 2, distance = 1},
+	{from = 9, to = 4, size = 3, distance = 1}, {from = 9, to = 4, size = 2, distance = 1},
 
 	--респ в центр (связь без прохода)
 	{from = 0, to = 4, size = 0},
@@ -5799,8 +5801,9 @@ forbiddenUnits = {
 'g000uu8263', -- Чернокнижница
 'g000uu8046', -- Шаманка
 --+
-'g001uu7585', -- Мастер культа
-
+'g001uu7585', -- Мастер культа солдат
+'g000uu8219', -- Верховный некромант солдат
+'g001uu7618', -- Ересиарх солдат
 
 ------------- Исключения водных лидеров
 'g000uu8230', -- Чудище
